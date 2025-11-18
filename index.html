@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe — Realtime Multiplayer (First to 4 Wins)</title>
+    <style>
+        /* DESIGN TO MAKE IT CLEANER, MORE MODERN, AND COLORFUL */
+        :root { 
+            --bg: #0d0124; 
+            --card: #1c0f3c; 
+            --accent-teal: #06b6d4; /* Original Teal */
+            --accent-gold: #ffc400; /* New Gold Accent */
+            --muted: #b9bdd1; 
+            --win: #46e885; /* Bright Green */
+            --lose: #ff7070; /* Bright Red */
+            --input-bg: rgba(255,255,255,0.08);
+            --shadow-primary: 0 12px 48px rgba(0,0,0,0.9);
+            --shadow-coin: 0 0 15px rgba(255,196,0,0.5);
+            --shadow-modal: 0 15px 50px rgba(0,0,0,0.9);
+        } 
+        html,body { 
+            height:100%; 
+            margin:0; 
+            font-family:'Segoe UI', Roboto, Arial, sans-serif; 
+            /* Brighter, more colorful background gradient */
+            background: linear-gradient(180deg, #1c0a37 0%, #0d0124 100%); 
+            color:#f0f3fa; 
+            position: relative; /* For fixed ad banner */
+        } 
+        
+        /* --- NEW: Fixed Ad Banner Styling --- */
+        #adBanner {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 100%;
+            max-width: 480px; /* Aligns with app container */
+            height: 50px; /* Standard banner size */
+            background: #252525;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            z-index: 2000; /* Stays on top */
+            text-align: center;
+            border-bottom-left-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.7);
+            /* Centering the banner if the app container is smaller */
+            left: 50%;
+            transform: translateX(-50%);
+            /* IMPORTANT: Allow ad network to place its content */
+            padding: 0;
+            overflow: hidden; 
+        }
+        
+        /* Ad content inside the banner */
+        #adBanner > div {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .app { 
+            max-width:480px; 
+            margin: 60px auto 28px; /* Adjusted top margin for banner */
+            padding:24px; 
+            background:linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); 
+            border-radius:24px; 
+            box-shadow: var(--shadow-primary); 
+            border: 1px solid rgba(255,255,255,0.1);
+        } 
+        header { 
+            display:flex; 
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+            margin-bottom:20px; 
+        } 
+        h1 { 
+            margin:0; 
+            font-size:36px; 
+            color:var(--accent-gold); 
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255,196,0,0.5);
+        } 
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+        /* Hiding user email/details */
+        .user-name-display {
+            color: var(--muted);
+            font-weight: 500;
+            flex-grow: 1; /* Allows it to take up space */
+        }
+        
+        .coin-profile-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .coin-display {
+            background: var(--card);
+            color: var(--accent-gold);
+            padding: 6px 12px;
+            border-radius: 18px;
+            font-weight: 700;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: var(--shadow-coin);
+        }
+        .coin-display::before {
+            content: '';
+            font-size: 18px;
+        }
+
+        .profile-icon {
+            cursor: pointer;
+            background: var(--accent-gold);
+            color: var(--card);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 900;
+            transition: transform 0.2s;
+        }
+        .profile-icon:hover {
+            transform: scale(1.1);
+        }
+
+        .muted { 
+            color:var(--muted); 
+            font-size:13px; 
+        } 
+        .row { 
+            display:flex; 
+            gap:10px; 
+            align-items:center; 
+        } 
+        .card { 
+            background:var(--card); 
+            padding:20px; 
+            border-radius:16px; 
+            border: 1px solid rgba(255,255,255,0.05);
+        } 
+        form { 
+            display:flex; 
+            flex-direction: column;
+            gap:12px; 
+        } 
+        input, button, select { 
+            padding:12px 14px; 
+            border-radius:12px; 
+            border:1px solid rgba(255,255,255,0.15); 
+            background:var(--input-bg);
+            color:inherit; 
+            outline:none; 
+            transition: all 0.2s;
+            font-size: 16px;
+        } 
+        input:focus {
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 0 3px rgba(255,196,0,0.3);
+        }
+        button { 
+            cursor:pointer; 
+            background:var(--accent-gold); 
+            color:#1c0f3c; 
+            font-weight:800; 
+            border:none; 
+            text-transform: uppercase;
+        } 
+        button.ghost { 
+            background:transparent; 
+            color:var(--accent-gold); 
+            border:1px solid var(--accent-gold);
+        } 
+        .control { 
+            display:flex; 
+            gap:10px; 
+            margin-top: 10px;
+        } 
+        .main { 
+            display:block; 
+            gap:20px; 
+        } 
+        .status { 
+            padding:14px; 
+            border-radius:12px; 
+            background:rgba(255,255,255,0.05); 
+            margin-bottom:18px; 
+            font-size:16px; 
+            font-weight: 500;
+            border-left: 4px solid var(--accent-teal);
+        } 
+        .board-container { 
+            position: relative; 
+            margin: 20px auto 10px;
+            max-width: 316px; 
+        } 
+        .board { 
+            display:grid; 
+            grid-template-columns:repeat(3,1fr); 
+            gap:8px; 
+        } 
+        .cell { 
+            width:100px; 
+            height:100px; 
+            display:flex; 
+            align-items:center; 
+            justify-content:center; 
+            font-size:48px; /* Larger symbol */
+            font-weight:900; 
+            cursor:pointer; 
+            background:var(--input-bg);
+            border-radius:12px; 
+            user-select:none; 
+            transition: background 0.1s, transform 0.1s;
+            color: var(--accent-teal);
+        } 
+        .cell:not(.disabled):hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: scale(1.02);
+        }
+        .cell.disabled { 
+            cursor:not-allowed; 
+            opacity:0.7; 
+        } 
+        .small { 
+            font-size:12px; 
+            color:var(--muted); 
+        } 
+        .vertical { 
+            display:flex; 
+            flex-direction:column; 
+            gap:20px; 
+        } 
+        .hidden { 
+            display:none !important; 
+        } 
+        .center { 
+            text-align:center; 
+        } 
+        .muted-label { 
+            color:var(--muted); 
+            font-size:14px; 
+            margin-bottom:8px; 
+            font-weight: 500;
+        } 
+        .code-box { 
+            padding:8px 10px; 
+            border-radius:8px; 
+            background:rgba(255,255,255,0.1); 
+            display:inline-block; 
+            font-weight:800; 
+            letter-spacing:2px; 
+            font-size: 16px;
+            color: var(--accent-gold);
+        } 
+        .section-header {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--accent-gold);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        hr {
+            border:none;
+            height:1px;
+            background:rgba(255,255,255,0.08);
+            margin:20px 0;
+        }
+        
+        /* Styles for Game Mode Cards */
+        .game-mode-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .game-mode-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            border: 2px solid var(--accent-teal);
+            border-radius: 18px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+        .game-mode-card:hover {
+            transform: translateY(-3px) scale(1.01);
+            border-color: var(--accent-gold);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7), 0 0 20px rgba(255,196,0,0.3);
+        }
+        .game-mode-card h3 {
+            margin: 0 0 8px 0;
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--accent-gold);
+            letter-spacing: 1px;
+        }
+        .game-mode-card p {
+            margin: 0;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        /* Back Button Style */
+        .back-btn {
+            background: none;
+            border: none;
+            color: var(--accent-gold);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0;
+            margin-right: 10px;
+            transition: color 0.2s;
+        }
+        .back-btn:hover {
+            color: var(--win);
+        }
+
+        /* Profile Modal Styles */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: var(--card);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: var(--shadow-modal);
+            width: 90%;
+            max-width: 400px;
+            position: relative;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .modal-close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 24px;
+            cursor: pointer;
+        }
+        .modal-close-btn:hover {
+            color: var(--lose);
+        }
+        .profile-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 16px;
+        }
+        .profile-stat:last-child {
+            border-bottom: none;
+        }
+        .stat-label {
+            color: var(--muted);
+        }
+        .stat-value {
+            font-weight: 700;
+            color: var(--accent-gold);
+        }
+        .win-rate {
+            color: var(--win) !important;
+        }
+        .profile-stat-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+        }
+        
+        /* Styles for Result Overlay */
+        #resultOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 12px;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        #resultOverlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+        #resultOverlay h2 {
+            font-size: 36px;
+            font-weight: 900;
+            margin: 0;
+            padding: 25px 35px;
+            border-radius: 16px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+            background: var(--card);
+            text-align: center;
+        }
+        .win-text { 
+            color: var(--win); 
+            border: 3px solid var(--win); 
+        }
+        .lose-text { 
+            color: var(--lose); 
+            border: 3px solid var(--lose); 
+        }
+        .draw-text { 
+            color: var(--accent-gold); 
+            border: 3px solid var(--accent-gold); 
+        }
+        
+        /* Match Timers */
+        .match-timers {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .match-timers > div {
+            padding: 5px 10px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 8px;
+        }
+        #turnTimer {
+            font-weight: 700;
+            color: var(--lose);
+            font-size: 16px;
+        }
+
+        /* Media Queries */
+        @media (max-width:760px) { 
+            #adBanner {
+                width: 100%;
+                max-width: none;
+                left: 0;
+                transform: translateX(0);
+            }
+            .app {
+                margin: 60px auto 10px;
+                padding: 16px;
+                border-radius: 18px;
+            }
+            .cell { 
+                width:86px; 
+                height:86px; 
+                font-size:36px; 
+            } 
+            .board-container {
+                max-width: 274px; 
+            }
+            #resultOverlay h2 {
+                font-size: 28px;
+            }
+            h1 { font-size: 30px; }
+            .profile-icon, .coin-display {
+                 transform: scale(0.9);
+            }
+        } 
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="adBanner">
+        <script type="text/javascript">
+            atOptions = {
+                'key' : '8051ff99ce4447fc53827cc9afd2eeb8',
+                'format' : 'iframe',
+                'height' : 50,
+                'width' : 320,
+                'params' : {}
+            };
+        </script>
+        <script type="text/javascript" src="//www.highperformanceformat.com/8051ff99ce4447fc53827cc9afd2eeb8/invoke.js"></script>
+        </div>
+
+    <div class="app">
+        <header>
+            <h1>Tic Tac Toe</h1>
+            <div class="user-info">
+                <div class="user-name-display" id="userNameDisplay">Realtime Multiplayer</div>
+                
+                <div id="authDependentUI" class="coin-profile-wrapper hidden">
+                    <div id="coinDisplay" class="coin-display">0</div>
+                    <div id="profileIcon" class="profile-icon"></div>
+                </div>
+            </div>
+        </header>
+    
+        <div class="main">
+            <div class="status" id="status">       </div>
+            
+            <div id="authUI" class="card">
+                <div class="section-header">Account Access</div>
+                <form id="authForm">
+                    <input id="authName" type="text" placeholder=" " required />
+                    <input id="email" type="email" placeholder="-" required />
+                    <input id="password" type="password" placeholder=" (  )" required />
+                    <div class="control">
+                        <button id="loginBtn" type="button">Login</button>
+                        <button id="registerBtn" type="button" class="ghost">Register</button>
+                    </div>
+                </form>
+                <div class="muted small" style="margin-top:12px; text-align: center;"> 
+                        
+                </div>
+            </div>
+    
+            <div id="playUI" class="hidden vertical">
+                
+                <div id="modeSelection" class="vertical">
+                    <div class="section-header">Choose Game Mode (First to 4 Wins)</div>
+                    <div class="game-mode-container">
+                        <div id="searchModeCard" class="game-mode-card">
+                            <h3>Quick Match (Best of 7)</h3>
+                            <p>      </p>
+                        </div>
+                        <div id="roomModeCard" class="game-mode-card">
+                            <h3>Private Room (Best of 7)</h3>
+                            <p>     </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="searchUI" class="vertical card hidden">
+                    <div class="section-header">
+                        <button id="backFromSearch" class="back-btn"></button>
+                        Quick Match
+                    </div>
+                    <div class="small muted center" style="margin-bottom: 10px;">
+                        Searching for <span id="searchTimer">00:00</span>
+                    </div>
+                    <div class="row">
+                        <button id="searchBtn" style="flex: 1;">Search for Opponent</button>
+                        <button id="cancelSearchBtn" class="ghost hidden" style="flex: 1;">Cancel Search</button>
+                    </div>
+                    <div class="small muted center" style="margin-top: 8px;">Match ID: <span id="matchId">—</span></div>
+                </div>
+
+                <div id="roomUI" class="vertical card hidden">
+                    <div class="section-header">
+                        <button id="backFromRoom" class="back-btn"></button>
+                        Private Room ( )
+                    </div>
+                    <div class="muted small" style="margin-bottom:8px;">-        </div>
+                    <div class="row">
+                        <input id="roomCodeInput" placeholder="Room code (e.g. 1234)" maxlength="6" style="width:100px;" />
+                        <button id="genCodeBtn" class="ghost">Generate</button>
+                        <button id="joinRoomBtn">Join Room</button>
+                    </div>
+                    <div class="row" style="margin-top: 10px; justify-content: space-between;">
+                        <div id="roomStatus" class="small muted">       </div>
+                        <div class="code-box" id="lastGenCode">—</div>
+                    </div>
+                </div>
+
+                <div id="matchInfo" class="hidden card vertical">
+                    <div class="section-header">Current Match Details</div>
+                    
+                    <div class="match-timers">
+                        <div id="matchDuration">Duration: 00:00</div>
+                        <div id="turnTimerContainer">Your Turn: <span id="turnTimer">30</span>s</div>
+                    </div>
+
+                    <div class="muted small">You: <b id="youAre">—</b></div>
+                    <div class="muted small">Opponent: <b id="opponent">—</b></div>
+                    <div class="muted small">Turn: <b id="turnLabel">—</b></div>
+                </div>
+    
+                <div id="gameArea" class="hidden center">
+                    <div class="board-container">
+                        <div id="board" class="board"></div>
+                        <div id="resultOverlay" class="hidden">
+                            <h2 id="resultText"></h2>
+                        </div>
+                    </div>
+                    <div class="row" style="margin-top:14px; justify-content: space-between;">
+                        <button id="leaveMatchBtn" class="ghost">End Game / Back</button>
+                        <div id="gameResult" class="muted small"></div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    
+        <div class="footer center small muted" style="margin-top: 30px;">
+            Tic Tac Toe - Realtime Multiplayer
+        </div>
+    </div>
+    
+    <div id="profileModal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <button class="modal-close-btn" id="closeProfileModal"></button>
+            <h2 style="color:var(--accent-gold); margin-top: 0;">  </h2>
+            
+            <div class="profile-stat-section">
+                <div class="profile-stat">
+                    <span class="stat-label"> :</span>
+                    <span class="stat-value" id="modalUserName">—</span>
+                </div>
+                <div class="profile-stat">
+                    <span class="stat-label"> :</span>
+                    <span class="stat-value" id="modalUserCoins">—</span>
+                </div>
+            </div>
+
+            <h3 style="color:var(--accent-teal); margin-top: 25px; margin-bottom: 10px; font-size: 18px;"> </h3>
+            <div class="profile-stat-section">
+                <div class="profile-stat">
+                    <span class="stat-label">  :</span>
+                    <span class="stat-value" id="modalTotalPlayed">0</span>
+                </div>
+                <div class="profile-stat">
+                    <span class="stat-label"> :</span>
+                    <span class="stat-value win-rate" id="modalTotalWins">0</span>
+                </div>
+                <div class="profile-stat">
+                    <span class="stat-label"> :</span>
+                    <span class="stat-value win-rate" id="modalWinRate">0%</span>
+                </div>
+            </div>
+
+            <button id="logoutBtn" style="width: 100%; margin-top: 30px; background: var(--lose);">Log Out</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+        import { getDatabase, ref, set, push, remove, onValue, off, runTransaction, get, update } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-database.js";
+        
+        // **IMPORTANT:** Replace with your actual Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBHB1X2gBLXn0tOKSthoCbguGGkp0bYOFc",
+            authDomain: "tournament-26471.firebaseapp.com",
+            databaseURL: "https://tournament-26471-default-rtdb.firebaseio.com",
+            projectId: "tournament-26471",
+            storageBucket: "tournament-26471.firebasestorage.app",
+            messagingSenderId: "142722670959",
+            appId: "1:142722670959:web:9422b045479f22bf0f489a",
+            measurementId: "G-HJVTWJXJGT"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        // UI Elements
+        const statusEl = document.getElementById('status');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const authUI = document.getElementById('authUI');
+        const playUI = document.getElementById('playUI');
+        const loginBtn = document.getElementById('loginBtn');
+        const registerBtn = document.getElementById('registerBtn');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const authNameInput = document.getElementById('authName');
+        const userNameDisplayEl = document.getElementById('userNameDisplay');
+        
+        // Match Mode UI
+        const modeSelectionEl = document.getElementById('modeSelection');
+        const searchModeCard = document.getElementById('searchModeCard');
+        const roomModeCard = document.getElementById('roomModeCard');
+        const searchUI = document.getElementById('searchUI');
+        const roomUI = document.getElementById('roomUI');
+        
+        // Back Buttons
+        const backFromSearchBtn = document.getElementById('backFromSearch');
+        const backFromRoomBtn = document.getElementById('backFromRoom');
+
+        const searchBtn = document.getElementById('searchBtn');
+        const cancelSearchBtn = document.getElementById('cancelSearchBtn');
+        const matchIdEl = document.getElementById('matchId');
+        const youAreEl = document.getElementById('youAre');
+        const opponentEl = document.getElementById('opponent');
+        const turnLabelEl = document.getElementById('turnLabel');
+        const matchInfoEl = document.getElementById('matchInfo');
+        const boardEl = document.getElementById('board');
+        const gameAreaEl = document.getElementById('gameArea');
+        const gameResultEl = document.getElementById('gameResult');
+        const leaveMatchBtn = document.getElementById('leaveMatchBtn');
+        const resultOverlayEl = document.getElementById('resultOverlay');
+        const resultTextEl = document.getElementById('resultText');
+
+        // Room UI
+        const roomCodeInput = document.getElementById('roomCodeInput');
+        const genCodeBtn = document.getElementById('genCodeBtn');
+        const joinRoomBtn = document.getElementById('joinRoomBtn');
+        const lastGenCodeEl = document.getElementById('lastGenCode');
+        const roomStatusEl = document.getElementById('roomStatus');
+        
+        // Profile UI
+        const authDependentUI = document.getElementById('authDependentUI');
+        const profileIcon = document.getElementById('profileIcon');
+        const coinDisplayEl = document.getElementById('coinDisplay');
+        const profileModal = document.getElementById('profileModal');
+        const closeProfileModalBtn = document.getElementById('closeProfileModal');
+        const modalUserName = document.getElementById('modalUserName');
+        const modalUserCoins = document.getElementById('modalUserCoins');
+        const modalTotalPlayed = document.getElementById('modalTotalPlayed');
+        const modalTotalWins = document.getElementById('modalTotalWins');
+        const modalWinRate = document.getElementById('modalWinRate');
+        
+        // --- NEW Timer Elements ---
+        const searchTimerEl = document.getElementById('searchTimer');
+        const matchDurationEl = document.getElementById('matchDuration');
+        const turnTimerEl = document.getElementById('turnTimer');
+        const turnTimerContainerEl = document.getElementById('turnTimerContainer');
+
+        // State
+        let currentUser = null;
+        let searching = false;
+        let waitingRefListener = null;
+        let matchRefListener = null;
+        let currentMatchId = null;
+        let currentMatchData = null;
+        let mySymbol = null; // "X" or "O"
+        let cleanupTimeout = null;
+        let matchesWatcher = null;
+        let userStatsListener = null; 
+        
+        // --- Timer State ---
+        let searchTimerInterval = null;
+        let searchStartTime = null;
+        let matchDurationInterval = null;
+        let matchStartTime = null;
+        let turnTimerInterval = null;
+        const TURN_LIMIT = 30; // 30 seconds
+        // -------------------
+
+        // --- UPDATED FOR BEST OF 7 (First to 4 Wins) ---
+        const WIN_GOAL = 4;
+        let currentRound = 1; 
+        let roundWinCounts = { player1: 0, player2: 0 }; 
+        // ------------------------------------------------
+
+        // Helpers
+        function setStatus(text, tone='var(--accent-teal)') {
+            statusEl.textContent = text;
+            statusEl.style.borderLeft = tone ? `4px solid ${tone}` : '';
+        }
+
+        function show(el) {
+            el.classList.remove('hidden');
+        }
+
+        function hide(el) {
+            el.classList.add('hidden');
+        }
+
+        function uidToShort(uid) {
+            if (!uid) return '—';
+            return uid.slice(0,6);
+        }
+        
+        function formatTime(seconds) {
+            const min = Math.floor(seconds / 60);
+            const sec = seconds % 60;
+            return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+        }
+        
+        // --- NEW Timer Functions ---
+
+        function startSearchTimer() {
+            if (searchTimerInterval) clearInterval(searchTimerInterval);
+            searchStartTime = Date.now();
+            searchTimerEl.textContent = '00:00';
+            searchTimerInterval = setInterval(() => {
+                const elapsedSeconds = Math.floor((Date.now() - searchStartTime) / 1000);
+                searchTimerEl.textContent = formatTime(elapsedSeconds);
+            }, 1000);
+        }
+
+        function stopSearchTimer() {
+            if (searchTimerInterval) {
+                clearInterval(searchTimerInterval);
+                searchTimerInterval = null;
+                searchStartTime = null;
+                searchTimerEl.textContent = '00:00';
+            }
+        }
+        
+        function startMatchDurationTimer(startTime) {
+             if (matchDurationInterval) clearInterval(matchDurationInterval);
+             matchStartTime = startTime;
+             
+             matchDurationInterval = setInterval(() => {
+                 const elapsedSeconds = Math.floor((Date.now() - matchStartTime) / 1000);
+                 matchDurationEl.textContent = `Duration: ${formatTime(elapsedSeconds)}`;
+             }, 1000);
+        }
+        
+        function stopMatchDurationTimer() {
+            if (matchDurationInterval) {
+                clearInterval(matchDurationInterval);
+                matchDurationInterval = null;
+                matchStartTime = null;
+                matchDurationEl.textContent = 'Duration: 00:00';
+            }
+        }
+        
+        function startTurnTimer(matchData) {
+            if (turnTimerInterval) clearInterval(turnTimerInterval);
+            
+            const lastMoveTime = matchData.lastMoveAt || matchData.createdAt;
+            const timeElapsed = Math.floor((Date.now() - lastMoveTime) / 1000);
+            let timeLeft = TURN_LIMIT - timeElapsed;
+            
+            turnTimerEl.textContent = timeLeft > 0 ? timeLeft : 0;
+            turnTimerContainerEl.style.color = 'var(--lose)'; // Default red
+            show(turnTimerContainerEl); 
+            
+            if (matchData.turn === currentUser.uid) {
+                turnTimerContainerEl.style.display = 'block';
+            } else {
+                turnTimerContainerEl.style.display = 'none'; // Hide if not your turn
+            }
+            
+            turnTimerInterval = setInterval(async () => {
+                timeLeft--;
+                
+                if (timeLeft <= 10) {
+                     turnTimerContainerEl.style.color = 'var(--lose)'; // Red for warning
+                } else if (timeLeft > 10) {
+                     turnTimerContainerEl.style.color = 'var(--accent-gold)';
+                }
+                
+                if (timeLeft >= 0) {
+                    turnTimerEl.textContent = timeLeft;
+                } else {
+                    clearInterval(turnTimerInterval);
+                    turnTimerInterval = null;
+                    turnTimerEl.textContent = '0';
+                    
+                    // --- Time Out Logic: If it was my turn, declare timeout ---
+                    if (matchData.turn === currentUser.uid) {
+                        setStatus('Time out! Opponent gets the turn.', 'var(--lose)');
+                        await handleTimeout(matchData);
+                    }
+                }
+            }, 1000);
+        }
+        
+        async function handleTimeout(matchData) {
+            const matchRef = ref(db, `matches/${currentMatchId}`);
+            try {
+                await runTransaction(matchRef, (m) => {
+                    if (!m) return m;
+                    if (m.turn !== currentUser.uid) return m; // Only proceed if it's still my turn
+                    
+                    // Switch turn to the opponent
+                    m.turn = (currentUser.uid === m.player1) ? m.player2 : m.player1;
+                    m.lastMoveAt = Date.now();
+                    m.timeout = currentUser.uid; // Record who timed out
+                    m.result = { status: 'running' }; // Keep match running
+                    
+                    return m;
+                });
+            } catch (err) {
+                console.error('Timeout transaction failed', err);
+            }
+        }
+
+        function stopTurnTimer() {
+            if (turnTimerInterval) {
+                clearInterval(turnTimerInterval);
+                turnTimerInterval = null;
+            }
+            hide(turnTimerContainerEl);
+            turnTimerEl.textContent = TURN_LIMIT;
+        }
+
+        function renderBoard(boardArray = ["","","","","","","","",""]) {
+            boardEl.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const c = document.createElement('div');
+                c.className = 'cell';
+                if (boardArray[i]) c.textContent = boardArray[i];
+                c.dataset.idx = i;
+                if (!currentMatchData || !currentUser) {
+                    c.classList.add('disabled');
+                } else {
+                    // Disable if game finished, not my turn, or cell is taken
+                    if (currentMatchData.result && currentMatchData.result.final || currentMatchData.turn !== currentUser.uid || boardArray[i]) {
+                        c.classList.add('disabled');
+                    }
+                    c.addEventListener('click', onCellClick);
+                }
+                boardEl.appendChild(c);
+            }
+        }
+        
+        function displayGameResultOverlay(resultType, text) {
+            resultTextEl.textContent = text;
+            resultTextEl.className = ''; 
+            resultOverlayEl.className = 'hidden'; 
+
+            if (resultType === 'win') {
+                resultTextEl.classList.add('win-text');
+            } else if (resultType === 'lose') {
+                resultTextEl.classList.add('lose-text');
+            } else if (resultType === 'draw') {
+                resultTextEl.classList.add('draw-text');
+            }
+            
+            setTimeout(() => {
+                resultOverlayEl.classList.remove('hidden');
+                resultOverlayEl.classList.add('show');
+            }, 50); 
+        }
+
+        function hideGameResultOverlay() {
+            resultOverlayEl.classList.remove('show');
+            resultOverlayEl.classList.add('hidden');
+        }
+
+        // Stats functions (unchanged)
+        function startWatchingUserStats() {
+            if (!currentUser) return;
+            show(authDependentUI);
+            const userRef = ref(db, `users/${currentUser.uid}`);
+            userStatsListener = onValue(userRef, (snap) => {
+                const data = snap.val() || { coins: 0, totalPlayed: 0, totalWins: 0 };
+                const coins = data.coins || 0;
+                const totalPlayed = data.totalPlayed || 0;
+                const totalWins = data.totalWins || 0;
+                
+                coinDisplayEl.textContent = coins.toLocaleString(); 
+                
+                modalUserName.textContent = currentUser.displayName || 'Player';
+                modalUserCoins.textContent = coins.toLocaleString();
+                modalTotalPlayed.textContent = totalPlayed;
+                modalTotalWins.textContent = totalWins;
+
+                if (totalPlayed > 0) {
+                    const winRate = ((totalWins / totalPlayed) * 100).toFixed(1);
+                    modalWinRate.textContent = `${winRate}%`;
+                } else {
+                    modalWinRate.textContent = '0%';
+                }
+            });
+        }
+
+        function stopWatchingUserStats() {
+            if (userStatsListener) {
+                off(ref(db, `users/${currentUser.uid}`));
+                userStatsListener = null;
+                hide(authDependentUI);
+            }
+        }
+        
+        async function updateStatsAndCoins(uid, winAmount = 0, isWin = false) {
+            if (!uid) return;
+            const userRef = ref(db, `users/${uid}`);
+            await runTransaction(userRef, (userData) => {
+                if (userData === null) {
+                    userData = { name: currentUser.displayName || 'Player', coins: 0, totalPlayed: 0, totalWins: 0 };
+                }
+                userData.coins = (userData.coins || 0) + winAmount;
+                userData.totalPlayed = (userData.totalPlayed || 0) + 1;
+                if (isWin) {
+                    userData.totalWins = (userData.totalWins || 0) + 1;
+                }
+                return userData;
+            });
+        }
+        // End Stats functions
+
+        // Auth functions (unchanged)
+        registerBtn.addEventListener('click', async () => {
+            const name = authNameInput.value.trim();
+            const email = emailInput.value.trim();
+            const pass = passwordInput.value;
+            if (!name || !email || !pass) return setStatus(', -   ', 'var(--accent-gold)');
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+                await updateProfile(userCredential.user, { displayName: name });
+                await set(ref(db, `users/${userCredential.user.uid}`), { name: name, coins: 0, totalPlayed: 0, totalWins: 0 });
+                setStatus('  —   ', 'var(--accent-teal)');
+            } catch (err) {
+                console.error(err);
+                setStatus(' : ' + err.message, 'var(--accent-gold)');
+            }
+        });
+
+        loginBtn.addEventListener('click', async () => {
+            const email = emailInput.value.trim();
+            const pass = passwordInput.value;
+            if (!email || !pass) return setStatus('-/ ', 'var(--accent-gold)');
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+                setStatus('  ', 'var(--accent-teal)');
+            } catch (err) {
+                console.error(err);
+                setStatus(' : ' + err.message, 'var(--accent-gold)');
+            }
+        });
+
+        logoutBtn.addEventListener('click', async () => {
+            try {
+                hide(profileModal);
+                await signOut(auth);
+                setStatus(' ');
+            } catch (err) {
+                console.error(err);
+                setStatus(' : ' + err.message, 'var(--accent-gold)');
+            }
+        });
+
+        onAuthStateChanged(auth, user => {
+            currentUser = user;
+            if (user) {
+                userNameDisplayEl.textContent = `Hello, ${user.displayName || 'Player'}!`;
+                hide(authUI);
+                show(playUI);
+                hide(searchUI);
+                hide(roomUI);
+                show(modeSelectionEl);
+                setStatus('Signed in. Choose a game mode.', 'var(--accent-teal)');
+                startWatchingUserStats(); 
+                startWatchingMatchesForMe();
+            } else {
+                userNameDisplayEl.textContent = 'Realtime Multiplayer';
+                hide(authDependentUI);
+                show(authUI);
+                hide(playUI);
+                stopSearching();
+                leaveMatchCleanup();
+                stopWatchingMatchesForMe();
+                stopWatchingUserStats(); 
+                setStatus('Please login or register to play.');
+            }
+        });
+        // End Auth functions
+        
+        // Back/Mode Selection (unchanged)
+        searchModeCard.addEventListener('click', () => {
+            hide(modeSelectionEl);
+            show(searchUI);
+            hide(roomUI);
+            setStatus('Ready for a Quick Match.');
+        });
+
+        roomModeCard.addEventListener('click', () => {
+            hide(modeSelectionEl);
+            hide(searchUI);
+            show(roomUI);
+            setStatus('Ready for a Private Room Match.');
+        });
+        
+        function backToModeSelection() {
+            hide(searchUI);
+            hide(roomUI);
+            show(modeSelectionEl);
+            setStatus('Choose a game mode.');
+        }
+
+        backFromSearchBtn.addEventListener('click', backToModeSelection);
+        backFromRoomBtn.addEventListener('click', backToModeSelection);
+
+        // Profile Modal (unchanged)
+        profileIcon.addEventListener('click', () => {
+            if (currentUser) {
+                show(profileModal);
+            }
+        });
+
+        closeProfileModalBtn.addEventListener('click', () => {
+            hide(profileModal);
+        });
+
+        profileModal.addEventListener('click', (e) => {
+            if (e.target === profileModal) {
+                hide(profileModal);
+            }
+        });
+        // End Profile Modal
+
+        // Search Match (UPDATED with Timer)
+        searchBtn.addEventListener('click', async () => {
+            if (!currentUser) return setStatus('   ', 'var(--accent-gold)');
+            setStatus('Searching for opponent...');
+            startSearching();
+        });
+        
+        async function startSearching() {
+            if (!currentUser) return;
+            searching = true;
+            show(cancelSearchBtn);
+            hide(searchBtn);
+            startSearchTimer(); // Start the search timer
+            
+            const waitingRef = ref(db, 'waiting');
+
+            waitingRefListener = onValue(waitingRef, async (snap) => {
+                if (!searching) return; // Prevent multiple runs if state changed
+                
+                const waiting = snap.val() || {};
+                const otherIds = Object.keys(waiting).filter(id => id !== currentUser.uid);
+
+                if (otherIds.length === 0) {
+                    if (waiting[currentUser.uid] !== 'leaving') {
+                         await set(ref(db, `waiting/${currentUser.uid}`), true);
+                    }
+                    setStatus('Added to waiting list. Waiting for opponent...');
+                    return;
+                }
+
+                const opponent = otherIds[0];
+
+                if (waiting[opponent] === 'leaving') {
+                    await remove(ref(db, `waiting/${opponent}`));
+                    return; 
+                }
+
+                try {
+                    await remove(ref(db, `waiting/${opponent}`));
+                    await remove(ref(db, `waiting/${currentUser.uid}`));
+                } catch (e) {}
+
+                const p1Name = currentUser.displayName || 'Player';
+                const p2Name = (await get(ref(db, `users/${opponent}/name`))).val() || uidToShort(opponent);
+                
+                const firstTurnUid = currentUser.uid; // P1 starts Round 1
+
+                const newMatchRef = push(ref(db, 'matches'));
+                const matchObj = {
+                    player1: currentUser.uid,
+                    player2: opponent,
+                    player1Name: p1Name,
+                    player2Name: p2Name,
+                    board: ["","","","","","","","",""],
+                    turn: firstTurnUid, 
+                    result: null,
+                    mode: 'search',
+                    createdAt: Date.now(),
+                    lastMoveAt: Date.now(), // Initial move time for turn timer
+                    roundStarter: currentUser.uid, 
+                    player1Wins: 0,
+                    player2Wins: 0,
+                    round: 1, 
+                };
+
+                await set(newMatchRef, matchObj);
+                const mId = newMatchRef.key;
+                setStatus('Match created: ' + mId, 'var(--accent-teal)');
+                stopSearching();
+                attachToMatch(mId, 'search');
+            }, { onlyOnce: false });
+        }
+        
+        function stopSearching() {
+            searching = false;
+            hide(cancelSearchBtn);
+            show(searchBtn);
+            stopSearchTimer(); // Stop the search timer
+            if (waitingRefListener) {
+                off(ref(db, 'waiting'));
+                waitingRefListener = null;
+            }
+            if (currentUser) {
+                set(ref(db, `waiting/${currentUser.uid}`), 'leaving').then(() => {
+                    remove(ref(db, `waiting/${currentUser.uid}`)).catch(()=>{});
+                }).catch(()=>{});
+            }
+        }
+        
+        cancelSearchBtn.addEventListener('click', stopSearching);
+        // End Search Match
+
+        // Room Mode (UPDATED with initial lastMoveAt)
+        function generate4DigitCode() {
+            return String(Math.floor(1000 + Math.random() * 9000));
+        }
+
+        function sanitizeRoomCode(raw) {
+            if (!raw) return null;
+            const s = raw.trim();
+            const digits = s.replace(/\D/g,'');
+            if (digits.length === 4) return digits;
+            return null;
+        }
+        
+        genCodeBtn.addEventListener('click', () => {
+            const code = generate4DigitCode();
+            lastGenCodeEl.textContent = code;
+            roomCodeInput.value = code;
+        });
+
+
+        joinRoomBtn.addEventListener('click', async () => {
+            if (!currentUser) return setStatus('   ', 'var(--accent-gold)');
+            const name = currentUser.displayName || 'Player';
+
+            const codeRaw = roomCodeInput.value.trim();
+            const code = sanitizeRoomCode(codeRaw);
+            if (!code) return setStatus(' 4-digit  ', 'var(--accent-gold)');
+
+            setStatus('Joining room ' + code + ' ...');
+            roomStatusEl.textContent = 'Joining room...';
+
+            try {
+                const roomRef = ref(db, `rooms/${code}`);
+                await runTransaction(roomRef, (room) => {
+                    if (!room) {
+                        return { player1: currentUser.uid, player1Name: name, createdAt: Date.now() };
+                    }
+
+                    if (room.player1 && !room.player2 && room.player1 !== currentUser.uid) {
+                        room.player2 = currentUser.uid;
+                        room.player2Name = name;
+                        room.joinedAt = Date.now();
+                        return room;
+                    }
+
+                    if (room.player1 === currentUser.uid || room.player2 === currentUser.uid) {
+                        return room;
+                    }
+
+                    return room;
+                });
+
+                const snap = await get(ref(db, `rooms/${code}`));
+                const room = snap.val();
+
+                if (!room) {
+                    roomStatusEl.textContent = ' / ';
+                    return setStatus('Room error.', 'var(--accent-gold)');
+                }
+
+                if (room.player1 && room.player2) {
+                    
+                    const startedRef = ref(db, `rooms/${code}/started`);
+                    const startedSnap = await get(startedRef);
+
+                    if (!startedSnap.exists() && room.player1 === currentUser.uid) { 
+                        await runTransaction(ref(db, `rooms/${code}`), (r) => {
+                            if (!r) return r;
+                            if (r.started) return r;
+                            r.started = true;
+                            return r;
+                        });
+                        
+                        const firstTurnUid = room.player1;
+
+                        const newMatchRef = push(ref(db, 'matches'));
+                        const matchObj = {
+                            player1: room.player1,
+                            player2: room.player2,
+                            player1Name: room.player1Name || uidToShort(room.player1),
+                            player2Name: room.player2Name || uidToShort(room.player2),
+                            board: ["","","","","","","","",""],
+                            turn: firstTurnUid, 
+                            result: null,
+                            mode: 'room',
+                            roomCode: code,
+                            createdAt: Date.now(),
+                            lastMoveAt: Date.now(), // Initial move time for turn timer
+                            roundStarter: room.player1,
+                            player1Wins: 0,
+                            player2Wins: 0,
+                            round: 1, 
+                        };
+
+                        await set(newMatchRef, matchObj);
+                        const mId = newMatchRef.key;
+                        setStatus('Match created from room: ' + mId, 'var(--accent-teal)');
+                        roomStatusEl.textContent = 'Match started: ' + mId;
+
+                        await remove(ref(db, `rooms/${code}`)).catch(()=>{});
+
+                        attachToMatch(mId, 'room');
+                        return;
+
+                    } else if (room.player2 === currentUser.uid || room.started) {
+                        setStatus('Match is starting, waiting to join...', 'var(--accent-teal)');
+                        roomStatusEl.textContent = 'Waiting for match...';
+                        return;
+                    }
+
+                } else {
+                    roomStatusEl.textContent = 'Waiting for opponent to join room ' + code;
+                    setStatus('Added to room. Waiting for opponent...', 'var(--accent-teal)');
+
+                    const rRef = ref(db, `rooms/${code}`);
+                    const unlisten = onValue(rRef, (s) => {
+                        const r = s.val();
+                        if (!r) {
+                            roomStatusEl.textContent = 'Room removed.';
+                            off(rRef);
+                            return;
+                        }
+                        if (r.player2) {
+                            roomStatusEl.textContent = 'Opponent joined; starting match...';
+                            off(rRef);
+                        }
+                    });
+                }
+            } catch (e) {
+                console.error('join room error', e);
+                setStatus('Room join/create ', 'var(--accent-gold)');
+            }
+        });
+        // End Room Mode
+
+        // Attach to match (listen) (UPDATED with Timers)
+        async function attachToMatch(matchId) {
+            
+            if (!matchId) return;
+
+            leaveMatchCleanup();
+            hideGameResultOverlay(); 
+            hide(searchUI);
+            hide(roomUI);
+            hide(modeSelectionEl);
+
+            currentMatchId = matchId;
+            matchIdEl.textContent = matchId;
+            setStatus('Joining match ' + matchId, 'var(--accent-teal)');
+            
+            // Start match duration timer
+            const initialSnap = await get(ref(db, `matches/${matchId}`));
+            const initialData = initialSnap.val();
+            if (initialData && initialData.createdAt) {
+                 startMatchDurationTimer(initialData.createdAt);
+            }
+
+            const matchRef = ref(db, `matches/${matchId}`);
+            matchRefListener = onValue(matchRef, (snap) => {
+                const m = snap.val();
+                currentMatchData = m;
+
+                if (!m) {
+                    setStatus('Match ended or removed.');
+                    leaveMatchCleanup();
+                    return;
+                }
+
+                const p1 = m.player1;
+                const p2 = m.player2;
+                const you = currentUser.uid;
+
+                if (you === p1) {
+                    mySymbol = 'X';
+                    youAreEl.textContent = `${m.player1Name || 'You'} (X)`;
+                } else if (you === p2) {
+                    mySymbol = 'O';
+                    youAreEl.textContent = `${m.player2Name || 'You'} (O)`;
+                } else {
+                    mySymbol = null;
+                    youAreEl.textContent = 'Spectator';
+                }
+
+                opponentEl.textContent = (you === p1) ? (m.player2Name || uidToShort(p2)) : (m.player1Name || uidToShort(p1));
+                
+                const starterName = (m.roundStarter === m.player1) ? m.player1Name : m.player2Name;
+                const turnStatus = m.roundStarter ? `(: ${starterName})` : '';
+                const roundInfo = m.round ? `Round ${m.round} (Wins: ${m.player1Wins}-${m.player2Wins})` : '';
+
+                youAreEl.textContent = `${youAreEl.textContent} | ${roundInfo}`; 
+
+                const turnName = (m.turn === m.player1) ? m.player1Name : m.player2Name;
+                turnLabelEl.textContent = (m.turn === you) ? ` ! ${turnStatus}` : `${turnName || uidToShort(m.turn)} ${turnStatus}`; 
+                
+                show(matchInfoEl);
+                show(gameAreaEl);
+                gameResultEl.textContent = '';
+                renderBoard(m.board || ["","","","","","","","",""]);
+                hideGameResultOverlay(); 
+                
+                // Start/Update Turn Timer
+                if (m.turn && !m.result?.final) {
+                    startTurnTimer(m);
+                } else {
+                    stopTurnTimer();
+                }
+
+                if (m.result) {
+                    
+                    if (m.result.status === 'running') {
+                        return; 
+                    }
+
+                    stopTurnTimer(); // Stop turn timer when a result (even round result) is achieved
+
+                    let txt = '';
+                    let resultType = ''; 
+                    const winnerUid = m.result.winner;
+                    const WIN_REWARD = 1000;
+                    
+                    const isFinalWin = m.result.final; 
+
+                    if (!isFinalWin) {
+                        // Round Win
+                        const winnerName = (winnerUid === m.player1) ? m.player1Name : m.player2Name;
+                        txt = winnerUid === 'draw' ? ' ! ' : `${winnerName}  !`;
+                        resultType = winnerUid === currentUser.uid ? 'win' : (winnerUid === 'draw' ? 'draw' : 'lose');
+                        
+                        displayGameResultOverlay(resultType, txt);
+                        
+                        setTimeout(() => {
+                            hideGameResultOverlay();
+                        }, 1500); 
+
+                        if (m.result.winningLine) highlightWinningLine(m.result.winningLine);
+
+                        if (cleanupTimeout) {
+                            clearTimeout(cleanupTimeout);
+                            cleanupTimeout = null;
+                        }
+                        return; 
+                    }
+                    
+                    // Final Win
+                    stopMatchDurationTimer(); // Stop match duration timer on final result
+
+                    if (winnerUid === 'draw') {
+                        txt = ' ! ';
+                        resultType = 'draw';
+                        gameResultEl.textContent = ` :  (${m.player1Wins}-${m.player2Wins})`;
+                        updateStatsAndCoins(currentUser.uid, 0, false); 
+                    } else if (winnerUid) {
+                        const winnerName = (winnerUid === m.player1) ? m.player1Name : m.player2Name;
+                        
+                        if (winnerUid === currentUser.uid) {
+                            txt = ` !  ( )`;
+                            gameResultEl.textContent = ` :  (${winnerName}) ${m.player1Wins}-${m.player2Wins}`;
+                            resultType = 'win';
+                            updateStatsAndCoins(currentUser.uid, WIN_REWARD * 2, true).catch(console.error); 
+                            gameResultEl.textContent += ` (+${WIN_REWARD * 2} )`;
+                        } else {
+                            // **     **
+                            txt = `   ( )`;
+                            gameResultEl.textContent = ` : ${winnerName} ${m.player1Wins}-${m.player2Wins}`;
+                            resultType = 'lose';
+                            updateStatsAndCoins(currentUser.uid, 0, false).catch(console.error); 
+                        }
+                    }
+                    
+                    displayGameResultOverlay(resultType, txt);
+
+                    if (m.result.winningLine) highlightWinningLine(m.result.winningLine);
+
+                    //         
+                    if (!cleanupTimeout) {
+                        cleanupTimeout = setTimeout(async () => {
+                            try {
+                                await remove(ref(db, `matches/${matchId}`)).catch(()=>{});
+                            } catch(e){}
+                            leaveMatchCleanup();
+                            setStatus('Match finished —    ');
+                        }, 4000);
+                    }
+                } else {
+                    if (cleanupTimeout) {
+                        clearTimeout(cleanupTimeout);
+                        cleanupTimeout = null;
+                    }
+                }
+            });
+
+            show(playUI);
+            hide(authUI);
+            show(authDependentUI);
+            show(leaveMatchBtn);
+        }
+
+        leaveMatchBtn.addEventListener('click', async () => {
+            if (!currentMatchId) return;
+            try {
+                await remove(ref(db, `matches/${currentMatchId}`)); 
+            } catch (e) {
+                console.error(e);
+            }
+        });
+
+        function leaveMatchCleanup() {
+            if (matchRefListener && currentMatchId) {
+                off(ref(db, `matches/${currentMatchId}`));
+                matchRefListener = null;
+            }
+            if (cleanupTimeout) {
+                clearTimeout(cleanupTimeout);
+                cleanupTimeout = null;
+            }
+            currentMatchId = null;
+            currentMatchData = null;
+            mySymbol = null;
+            matchIdEl.textContent = '—';
+            youAreEl.textContent = '—';
+            opponentEl.textContent = '—';
+            turnLabelEl.textContent = '—';
+            hide(matchInfoEl);
+            hide(gameAreaEl);
+            
+            stopMatchDurationTimer(); // Stop duration timer
+            stopTurnTimer(); // Stop turn timer
+
+            show(modeSelectionEl);
+            hide(searchUI);
+            hide(roomUI);
+            
+            show(searchBtn);
+            hide(cancelSearchBtn);
+            hide(leaveMatchBtn);
+            gameResultEl.textContent = '';
+            hideGameResultOverlay(); 
+            renderBoard(["","","","","","","","",""]);
+        }
+        // End Attach to match (listen)
+
+        // Making a move (transaction) (UPDATED with lastMoveAt)
+        async function onCellClick(e) {
+            if (!currentMatchId || !currentMatchData || !currentUser) return;
+            const idx = Number(e.currentTarget.dataset.idx);
+            const matchRef = ref(db, `matches/${currentMatchId}`);
+
+            try {
+                await runTransaction(matchRef, (m) => {
+                    if (!m) return m;
+                    if (m.result && m.result.final) return m; 
+                    if (m.turn !== currentUser.uid) return m;
+                    if (!Array.isArray(m.board)) m.board = ["","","","","","","","",""];
+                    if (m.board[idx]) return m;
+
+                    const symbol = (currentUser.uid === m.player1) ? 'X' : 'O';
+                    m.board[idx] = symbol;
+                    m.lastMoveAt = Date.now(); // Record the move time
+                    
+                    const result = evaluateBoard(m.board, m);
+
+                    if (result.winner) {
+                        const winnerUid = result.winner;
+                        
+                        if (winnerUid === m.player1) {
+                            m.player1Wins = (m.player1Wins || 0) + 1;
+                        } else if (winnerUid === m.player2) {
+                            m.player2Wins = (m.player2Wins || 0) + 1;
+                        }
+
+                        const p1Score = m.player1Wins;
+                        const p2Score = m.player2Wins;
+
+                        let finalWinner = null;
+                        
+                        if (p1Score === WIN_GOAL) {
+                            finalWinner = m.player1; 
+                        } else if (p2Score === WIN_GOAL) {
+                            finalWinner = m.player2; 
+                        } 
+                        
+                        if (!finalWinner && (p1Score + p2Score) >= 7) {
+                             if (p1Score > p2Score) finalWinner = m.player1;
+                             else if (p2Score > p1Score) finalWinner = m.player2;
+                             else finalWinner = 'draw'; 
+                        }
+
+
+                        if (finalWinner) {
+                            m.result = { winner: finalWinner, winningLine: result.winningLine, final: true }; 
+                            m.turn = null;
+                            
+                        } else if (winnerUid === 'draw') {
+                            m.board = ["","","","","","","","",""];
+                            m.round = (m.round || 1) + 1;
+                            
+                            const currentStarter = m.roundStarter;
+                            m.roundStarter = (currentStarter === m.player1) ? m.player2 : m.player1;
+                            m.turn = m.roundStarter;
+
+                            m.result = { winner: 'draw', winningLine: null, final: false }; 
+                            
+                        } else {
+                            m.board = ["","","","","","","","",""];
+                            m.round = (m.round || 1) + 1;
+                            
+                            const currentStarter = m.roundStarter;
+                            m.roundStarter = (currentStarter === m.player1) ? m.player2 : m.player1;
+                            m.turn = m.roundStarter;
+
+                            m.result = { winner: winnerUid, winningLine: result.winningLine, final: false }; 
+                        }
+
+                    } else {
+                        m.turn = (m.player1 === currentUser.uid) ? m.player2 : m.player1;
+                        m.result = { status: 'running' }; 
+                    }
+
+                    return m;
+                });
+            } catch (err) {
+                console.error('Transaction failed', err);
+            }
+        }
+        // End Making a move (transaction)
+        
+        // Evaluate and Highlight functions (unchanged)
+        function evaluateBoard(board, matchObj) {
+            const lines = [
+                [0,1,2],[3,4,5],[6,7,8], 
+                [0,3,6],[1,4,7],[2,5,8], 
+                [0,4,8],[2,4,6]          
+            ];
+
+            for (const line of lines) {
+                const [a,b,c] = line;
+                if (board[a] && board[a] === board[b] && board[b] === board[c]) {
+                    let winnerUid = null;
+                    if (matchObj) {
+                        const sym = board[a];
+                        if (sym === 'X') winnerUid = matchObj.player1;
+                        else if (sym === 'O') winnerUid = matchObj.player2;
+                    }
+                    return { winner: winnerUid || null, winningLine: line };
+                }
+            }
+
+            if (board.every(cell => cell)) {
+                return { winner: 'draw', winningLine: null };
+            }
+
+            return { winner: null, winningLine: null };
+        }
+
+        function highlightWinningLine(line) {
+            if (!line) return;
+            const children = boardEl.children;
+            for (let i = 0; i < children.length; i++) {
+                if (line.includes(i)) {
+                    children[i].style.boxShadow = '0 0 20px rgba(6,182,212,0.2), inset 0 0 12px rgba(6,182,212,0.06)';
+                }
+            }
+        }
+        // End Evaluate and Highlight functions
+
+        // Watch matches for me (unchanged)
+        function startWatchingMatchesForMe() {
+            if (!currentUser) return;
+            if (matchesWatcher) return;
+
+            matchesWatcher = onValue(ref(db, 'matches'), (snap) => {
+                const matches = snap.val() || {};
+                for (const id of Object.keys(matches)) {
+                    const m = matches[id];
+                    if (!m) continue;
+                    if ((m.player1 === currentUser.uid || m.player2 === currentUser.uid) && !currentMatchId) {
+                        attachToMatch(id, m.mode || 'search');
+                        break;
+                    }
+                }
+            });
+        }
+
+        function stopWatchingMatchesForMe() {
+            if (matchesWatcher) {
+                off(ref(db, 'matches'));
+                matchesWatcher = null;
+            }
+        }
+        // End Watch matches for me
+
+        // Clean-up on page unload (unchanged)
+        window.addEventListener('beforeunload', () => {
+            if (currentUser) {
+                if (searching) {
+                    set(ref(db, `waiting/${currentUser.uid}`), 'leaving').then(() => {
+                        remove(ref(db, `waiting/${currentUser.uid}`)).catch(()=>{});
+                    }).catch(()=>{});
+                }
+            }
+        });
+
+        renderBoard();
+
+    </script>
+</body>
+</html>
